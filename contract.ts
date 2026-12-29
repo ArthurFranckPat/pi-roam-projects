@@ -15,6 +15,7 @@ import {
 	map,
 	marked,
 	method,
+	nul,
 	obj,
 	oneOf,
 	opt,
@@ -27,7 +28,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { FilePath } from "@earendil-works/pi-roam/v1/files";
-import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { ConversationKey, ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { messages } from "./messages.ts";
 import { projectsPlugin } from "./plugin.ts";
@@ -39,6 +40,13 @@ export const NOTE_MAX = 160;
 
 /** The longest goal. It is in every request of the orchestrator and its threads. */
 export const GOAL_MAX = 4_000;
+
+/**
+ * The model threads run on, chosen in the project's settings: `{ provider, model, thinking }`. `null`: no choice, so
+ * every thread starts on its orchestrator's model, as Pi gives a subagent spawned without one.
+ */
+export const ThreadModel = union([ModelChoice, nul()]);
+export type ThreadModel = Static<typeof ThreadModel>;
 
 /** Each thread's note by its conversation, and when it was written. */
 export const Notes = map(obj({ line: str({ max: NOTE_MAX }), at: int<EpochMs>({ min: 0 }) }));
@@ -166,7 +174,7 @@ export const Pin = union([
 export type Pin = Static<typeof Pin>;
 
 /** A project: its instructions, its threads' notes, its added files and its pins. */
-export const ProjectKind = projectsPlugin.thing("project", {
+const ProjectKindV1 = projectsPlugin.thing("project", {
 	version: 1,
 	make: { atLeast: editor },
 	state: {
@@ -286,6 +294,49 @@ export const ProjectKind = projectsPlugin.thing("project", {
 		},
 	},
 });
+
+/**
+ * Version 2: the person chooses the model threads run on (`threadModel`), set with `setThreadModel`. Nothing stored
+ * before changes: `threadModel` reads `null` until set, and every other value keeps its shape.
+ */
+export const ProjectKind = ProjectKindV1.evolve((e) =>
+	e
+		.addState("threadModel", ThreadModel)
+		.addMethod("setThreadModel", obj({ model: ThreadModel }), nul())
+		.changeTick("read", {
+			gives: [
+				"goal",
+				"notes",
+				"plans",
+				"files",
+				"pins",
+				"outputs",
+				"pulls",
+				"refreshPulls",
+				"memory",
+				"reacts",
+				"places",
+				"views",
+				"threadModel",
+			],
+		})
+		.changeTick("edit", {
+			gives: [
+				"read",
+				"setGoal",
+				"addFiles",
+				"removeFile",
+				"setPin",
+				"setMemory",
+				"setReacts",
+				"setPlace",
+				"addView",
+				"setView",
+				"removeView",
+				"setThreadModel",
+			],
+		}),
+);
 
 /** A project's id. */
 export type ProjectId = IdOf<typeof ProjectKind>;

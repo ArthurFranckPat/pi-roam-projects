@@ -1,6 +1,8 @@
 // What the agents of a project's session are told: the orchestrator how to run threads, a thread how to report. Plain
 // text, no state: the worker says who asks and what the goal is.
 
+import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+
 /** The installed names of the tools the texts name. */
 export type ToolNames = {
 	readonly spawn: string;
@@ -37,6 +39,8 @@ export type ProjectContext = {
 	readonly own: string | undefined;
 	/** Whether this conversation's builds and tests go to a Boxery VM. */
 	readonly vm: boolean;
+	/** The model the person chose for threads; `null` or left out: each thread starts on its orchestrator's. */
+	readonly threadModel?: ModelChoice | null;
 	readonly pins: readonly string[];
 	readonly files: readonly string[];
 };
@@ -47,7 +51,7 @@ const FILES_LISTED = 40;
 /** The section of a project's prompt for its orchestrator or one of its threads. */
 export function projectPrompt(role: "orchestrator" | "thread", context: ProjectContext, names: ToolNames): string {
 	const lines = role === "orchestrator" ? orchestrator(names) : thread(names);
-	const { instructions, memory, places, own, vm, pins, files } = context;
+	const { instructions, memory, places, own, vm, threadModel, pins, files } = context;
 	if (instructions.trim() !== "")
 		lines.push("", "The project's instructions, as a person wrote them:", instructions.trim());
 	lines.push(
@@ -67,6 +71,11 @@ export function projectPrompt(role: "orchestrator" | "thread", context: ProjectC
 			`${own === undefined ? "This project works on no machine, so neither do its threads" : `Threads run only on this project's own machine: leave \`location\` out, or give this one, in any folder there: \`${own}\``}. Starting one on another machine, or moving one there, is refused until the person ticks that machine in the project's Machines tab (beside Context), so don't try others: ask the person when work needs one.`,
 		);
 	if (role === "thread" && vm) lines.push("", ...VM);
+	if (role === "orchestrator" && threadModel !== null && threadModel !== undefined)
+		lines.push(
+			"",
+			`The person chose the model threads run on: ${threadModel.provider}/${threadModel.model}, thinking ${threadModel.thinking}. Every thread you start runs on it: leave \`model\` out of ${names.spawn}.`,
+		);
 	if (pins.length > 0)
 		lines.push("", "Pinned in the project. Read what bears on your work before you start:", ...listed(pins));
 	if (files.length > 0)

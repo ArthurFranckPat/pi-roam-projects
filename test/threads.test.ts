@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { EpochMs } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { SubagentRow } from "@earendil-works/pi-roam/v1/sessions";
 import type { Place } from "../contract.ts";
 import { followsMain, machineNamed, notHere, notOwn, placeLine, threadNow } from "../src/agents/places.ts";
@@ -88,6 +89,32 @@ it("tells the two roles apart, and adds what a person gave the project only when
 	assert.match(
 		projectPrompt("thread", context, tools),
 		/You are a thread[\s\S]*Ship it[\s\S]*- Use bun[\s\S]*Pinned[\s\S]*- \/w\/brief\.md[\s\S]*- \/w\/a\.png$/,
+	);
+});
+
+it("tells the orchestrator the model the person chose for threads, and tells no thread", () => {
+	const context = {
+		instructions: "",
+		memory: "",
+		places: [],
+		own: undefined,
+		vm: false,
+		threadModel: {
+			provider: "anthropic" as ProviderId,
+			model: "claude-sonnet-4-5" as ModelId,
+			thinking: "high" as const,
+		},
+		pins: [],
+		files: [],
+	};
+	assert.match(
+		projectPrompt("orchestrator", context, tools),
+		/The person chose the model threads run on: anthropic\/claude-sonnet-4-5, thinking high/,
+	);
+	assert.doesNotMatch(projectPrompt("thread", context, tools), /claude-sonnet-4-5/);
+	assert.doesNotMatch(
+		projectPrompt("orchestrator", { ...context, threadModel: null }, tools),
+		/The person chose the model threads run on/,
 	);
 });
 

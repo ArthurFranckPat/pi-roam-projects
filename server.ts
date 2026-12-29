@@ -23,6 +23,7 @@ import {
 	PULLS_KEPT,
 	Pulls,
 	SessionItems,
+	ThreadModel,
 	VIEWS_KEPT,
 	View,
 	Watch,
@@ -65,6 +66,12 @@ const Memory = projectsPlugin.thingValue(ProjectKind, "memory", {
 
 const Reacts = projectsPlugin.thingValue(ProjectKind, "reacts", { version: 1, schema: bool(), empty: true });
 
+const StoredThreadModel = projectsPlugin.thingValue(ProjectKind, "thread-model", {
+	version: 1,
+	schema: ThreadModel,
+	empty: null,
+});
+
 const Places = projectsPlugin.thingValue(ProjectKind, "places", { version: 1, schema: arr(Place), empty: [] });
 
 const Views = projectsPlugin.thingValue(ProjectKind, "views", { version: 1, schema: arr(View), empty: [] });
@@ -96,6 +103,7 @@ export default defineFacet((host) => {
 			StoredPulls,
 			Memory,
 			Reacts,
+			StoredThreadModel,
 			StoredWatch,
 			Places,
 			Views,
@@ -115,6 +123,7 @@ export default defineFacet((host) => {
 			const pulls = StoredPulls.at(self, thing);
 			const memory = Memory.at(self, thing);
 			const reacts = Reacts.at(self, thing);
+			const threadModel = StoredThreadModel.at(self, thing);
 			const places = Places.at(self, thing);
 			const views = Views.at(self, thing);
 			const watch = StoredWatch.at(self, thing);
@@ -135,6 +144,7 @@ export default defineFacet((host) => {
 				pulls: () => pulls.value,
 				memory: () => memory.value,
 				reacts: () => reacts.value,
+				threadModel: () => threadModel.value,
 				places: () => places.value,
 				views: () => views.value,
 				goal: () => goal.value,
@@ -241,6 +251,10 @@ export default defineFacet((host) => {
 				},
 				setReacts: async ({ reacts: on }, ctx) => {
 					await reacts.update(() => on, ctx);
+					return null;
+				},
+				setThreadModel: async ({ model }, ctx) => {
+					await threadModel.update(() => model, ctx);
 					return null;
 				},
 				pullNews: async (_args, ctx) => {

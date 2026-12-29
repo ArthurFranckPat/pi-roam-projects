@@ -3,6 +3,14 @@
 A project is a session whose agent, the orchestrator, gives work to threads: agents of their own that you can read and
 write to.
 
+## [Unreleased]
+
+### Added
+
+- The project's Settings choose the model its orchestrator answers with and the model its threads start on. A model
+  chosen for threads is given to every `spawn` the orchestrator makes, whatever it passes; none: threads start on the
+  orchestrator's model, as before. The orchestrator is told the model threads run on.
+
 ## [0.8.0]
 
 ### Changed

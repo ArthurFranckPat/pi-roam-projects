@@ -11,6 +11,7 @@ import {
 	Workspace,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
+import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import {
 	owner,
 	TEST_MODEL_PROVIDER,
@@ -148,5 +149,35 @@ it("works with a session's first project where it has two, and with none from ab
 	const now = await section();
 	assert.match(now, /First goal[\s\S]*Kept in the first/);
 	assert.doesNotMatch(now, /Second goal/);
+	assert.deepEqual(h.errors, []);
+});
+
+it("tells the orchestrator the model the person chose for threads", async () => {
+	const principal = await owner(t, context);
+	const asOwner = <V>(work: Parameters<typeof t.host.root<V>>[0]) => t.host.root(work, context, { principal });
+	const thing = await asOwner(async (ctx) => {
+		const here = await ctx.get(Workspace, { workspace: h.workspace });
+		return (await here.makeThing!({ kind: ProjectKind.name, name: "Films", input: {} }, ctx)).thing;
+	});
+	const model = {
+		provider: "anthropic" as ProviderId,
+		model: "claude-sonnet-4-5" as ModelId,
+		thinking: "high" as const,
+	};
+	await asOwner(async (ctx) => {
+		const list = await ctx.get(ThingsList, { workspace: h.workspace, kind: ProjectKind.name, from: "" });
+		const row = (await until(list.list, ({ rows }) => rows.length > 0, within("the row", ctx))).rows[0]!;
+		const project = await ctx.get(ProjectKind.contract, { workspace: h.workspace, thing: idOf(ProjectKind, row)! });
+		await project.setThreadModel!({ model }, ctx);
+	});
+	await h.held(
+		thing,
+		({ ref }) =>
+			(ref as { threadModel?: { value: { model?: string } | null } }).threadModel?.value?.model === model.model,
+		context,
+	);
+	h.respond([fauxAssistantMessage([fauxText("Hello.")])]);
+	await h.ask("Hi", context);
+	assert.match(h.sections().get("project") ?? "", /anthropic\/claude-sonnet-4-5, thinking high/);
 	assert.deepEqual(h.errors, []);
 });

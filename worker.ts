@@ -28,7 +28,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { type MachineRow, Machines } from "@earendil-works/pi-roam/v1/environments";
 import { FilePath } from "@earendil-works/pi-roam/v1/files";
-import { conversationId, conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { conversationId, conversationKey, type ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { SubagentToolsKind } from "@earendil-works/pi-roam/v1/subagents";
 import { chord, hook, ToolTask } from "@earendil-works/pi-roam/v1/worker";
@@ -193,6 +193,14 @@ export default defineFacet((host) => {
 		});
 		// The project held last: the hook below is made once, as `neverWait`.
 		let held: ProjectId | undefined;
+		/** A thread starts on the model the person chose for threads, whatever the orchestrator gave `spawn`. */
+		const threadsChosenModel = hook(ToolTask, {
+			beforeTool: async (call, api) => {
+				if (call.name !== NAMES.spawn || orchestrates(api.conversationId) !== true) return undefined;
+				const model = threadModelNow();
+				return model === null ? undefined : { arguments: { ...call.arguments, model } };
+			},
+		});
 		/** A pull request a thread opens with the GitHub CLI is its output, whether or not it says so. */
 		const pullsOpened = hook(ToolTask, {
 			afterTool: async (call, result, api, context) => {
@@ -213,6 +221,8 @@ export default defineFacet((host) => {
 			},
 		});
 		let placesNow: () => readonly Place[] = () => [];
+		/** The model the person chose for threads; `null`: each thread starts on its orchestrator's. */
+		let threadModelNow: () => ModelChoice | null = () => null;
 		let sessionNow: () => WorkspaceId | undefined = () => undefined;
 		let machinesNow: (context: Context) => Promise<readonly Static<typeof MachineRow>[]> = async () => [];
 		thingHarness(self, ProjectKind, (things, { agent, here }) => {
@@ -222,6 +232,7 @@ export default defineFacet((host) => {
 			if (project === undefined) return {};
 			const read = withTicks(project.ref, "read");
 			placesNow = () => read?.places.value ?? [];
+			threadModelNow = () => read?.threadModel.value ?? null;
 			sessionNow = () => here.info.value.workspace;
 			machinesNow = (context) =>
 				chord(async (ctx) => {
@@ -235,7 +246,7 @@ export default defineFacet((host) => {
 			return {
 				description:
 					"This session's project: the line each thread shows in the person's list, the project's files and shared memory, and worktrees for threads.",
-				hooks: [neverWait, onlyPlaces, pullsOpened],
+				hooks: [neverWait, onlyPlaces, pullsOpened, threadsChosenModel],
 				tools: [
 					noteTool(project.thing),
 					addFilesTool(project.thing, locationOf),
@@ -266,6 +277,7 @@ export default defineFacet((host) => {
 									places: placesNow().map((place) => placeLine(place, threadsOn(place.machine))),
 									own: own === null ? undefined : locationWords(own),
 									vm: placesNow().some(({ machine, vms }) => vms && machine === own?.machine),
+									threadModel: threadModelNow(),
 									pins: (read?.pins.value ?? []).map(pinWords),
 									files: unpinned(read?.files.value ?? [], read?.pins.value ?? []).map(({ path }) => path),
 								},

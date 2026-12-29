@@ -59,6 +59,16 @@ A thread that changes code makes a branch and a worktree under `~/.pi-projects` 
 there yet, it is cloned first. The worktree is removed when the work is merged or dropped, and never while it holds
 uncommitted changes.
 
+## Models
+
+The gear's **Settings** chooses two models among those the session's model providers offer:
+
+- **Orchestrator model**: the session's main conversation's model, written through the sessions plugin as the
+  composer's own model picker does (it also becomes the session's default).
+- **Threads model**: stored in the project (`threadModel`). Every `spawn` the orchestrator makes is given it, whatever
+  the call passed (a `beforeTool` hook replaces the arguments); with none chosen, threads start on the orchestrator's
+  model, as Pi gives a subagent spawned without one. The orchestrator's prompt names the chosen model.
+
 ## Pull requests
 
 ![A thread hears that checks failed on its pull request, and answers that it fixed the cause and pushed.](images/checks.png)

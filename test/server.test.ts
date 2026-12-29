@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, type ThingId, until } from "@earendil-works/pi-roam/v1";
+import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import { type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { ProjectKind, VIEWS_KEPT } from "../contract.ts";
 import { projectsPlugin } from "../plugin.ts";
@@ -67,6 +68,27 @@ it("keeps a view's name and artifact apart", async () => {
 		await assert.rejects(ref.setView!({ view, name: "Late" }, ctx));
 		for (let n = 0; n < VIEWS_KEPT; n++) await ref.addView!({}, ctx);
 		await assert.rejects(ref.addView!({}, ctx));
+	});
+});
+
+it("lets an Editor choose the model threads run on, and a Viewer only read it", async () => {
+	const ann = await k.person("Ann");
+	const vic = await k.person("Vic");
+	const project = await k.thingIn(k.pi);
+	await k.role(k.pi, project, { kind: "person", person: ann.person }, "editor");
+	await k.role(k.pi, project, { kind: "person", person: vic.person }, "viewer");
+	const model = {
+		provider: "anthropic" as ProviderId,
+		model: "claude-sonnet-4-5" as ModelId,
+		thinking: "medium" as const,
+	};
+	await k.holding(ann, k.pi, project, async (ref, ctx) => {
+		await ref.setThreadModel!({ model }, ctx);
+		await until(ref.threadModel!, (chosen) => chosen?.model === model.model, within("the chosen model", ctx));
+	});
+	await k.holding(vic, k.pi, project, async (ref, ctx) => {
+		await until(ref.threadModel!, (chosen) => chosen?.provider === "anthropic", within("the model", ctx));
+		assert.equal(ref.setThreadModel, undefined);
 	});
 });
 
