@@ -1,7 +1,7 @@
 // The threads list as data: a project's threads by what they need from the person.
 
 import { type EpochMs, matchesWords } from "@earendil-works/pi-roam/v1";
-import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { ConversationKey, ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import type { SubagentRow } from "@earendil-works/pi-roam/v1/sessions";
 import type { Notes, Outputs, Plan, Plans, ProjectFile, PullState, Pulls } from "../../contract.ts";
 
@@ -24,6 +24,8 @@ export type Thread = {
 	readonly at: EpochMs;
 	/** The machine it works on; none: nowhere. */
 	readonly machine: string | undefined;
+	/** The model it runs on; none: not reported yet (or no choice: its orchestrator's). */
+	readonly model: ModelChoice | null;
 	/** What it made, the newest first. */
 	readonly files: readonly ProjectFile[];
 	readonly pulls: readonly ThreadPull[];
@@ -89,6 +91,7 @@ function threadOf(
 		reason: row.run.kind === "failed" ? row.run.reason : undefined,
 		at: row.lastActivityAt,
 		machine: row.location?.machine,
+		model: row.model ?? null,
 	};
 }
 

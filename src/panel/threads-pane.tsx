@@ -19,6 +19,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { FilePane } from "@earendil-works/pi-roam/v1/web/files";
+import { useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { type SessionAgent, useConversationLocation, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import {
 	AttachDrop,
@@ -251,6 +252,8 @@ function ThreadList({
 }) {
 	const { t } = useMessages(messages);
 	const project = useProject(session, READ);
+	const offered = useSessionModels(session, "own");
+	const models = offered.kind === "ready" ? offered.rows : undefined;
 	const [query, setQuery] = useState("");
 	// The groups folded or unfolded by hand; resolved threads start folded.
 	const [folds, setFolds] = useState<ReadonlyMap<Group | "artifacts", boolean>>(new Map([["resolved", true]]));
@@ -313,6 +316,7 @@ function ThreadList({
 										<ThreadRow
 											isNew={isNew(thread)}
 											key={thread.conversation}
+											models={models}
 											onFile={
 												side === undefined
 													? undefined

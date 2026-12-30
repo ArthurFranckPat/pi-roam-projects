@@ -123,6 +123,20 @@ it("tells the orchestrator the models the person chose for threads, and tells no
 	);
 });
 
+it("gives each thread the model it runs on", () => {
+	const model = {
+		provider: "anthropic" as ProviderId,
+		model: "claude-sonnet-4-5" as ModelId,
+		thinking: "high" as const,
+	};
+	const withModel = { ...source, open: source.open.map((row, at) => (at === 0 ? { ...row, model } : row)) };
+	const thread = threadGroups(withModel)
+		.get("working")!
+		.find(({ name }) => name === "Render threads");
+	assert.deepEqual(thread?.model, model);
+	assert.equal(threadGroups(source).get("working")![0]?.model, null);
+});
+
 it("knows the calls that would hold the orchestrator", () => {
 	assert.equal(waitsForThread("spawn", { once: true }, tools), true);
 	assert.equal(waitsForThread("send", { wait: true }, tools), true);

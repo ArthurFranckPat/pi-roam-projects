@@ -235,7 +235,7 @@
 
 .thread {
 	display: grid;
-	grid-template-columns: var(--semantic-dimension-size-icon) minmax(0, 1fr) auto;
+	grid-template-columns: var(--semantic-dimension-size-icon) minmax(0, 1fr) auto auto;
 	column-gap: var(--semantic-dimension-space-gap-small);
 	inline-size: 100%;
 	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
@@ -271,10 +271,20 @@
 
 .threadTime,
 .threadLine,
+.threadModel,
 .hint,
 .empty {
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The model a thread runs on: one line at the end of its name, short enough to leave the name room. */
+.threadModel {
+	align-self: center;
+	max-inline-size: 9.5rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .threadLine {

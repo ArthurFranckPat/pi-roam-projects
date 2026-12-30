@@ -3,6 +3,7 @@
 
 import type { Context } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { ProviderRows } from "@earendil-works/pi-roam/v1/providers";
 import {
 	CheckIcon,
 	CloseSmallIcon,
@@ -11,6 +12,7 @@ import {
 	Menu,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
+import { shownChoice } from "@earendil-works/pi-roam/v1/web/providers";
 import { SessionMark, TimeAgo, useFailureWords } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
 import type { ProjectFile } from "../../contract.ts";
@@ -30,6 +32,7 @@ export function ThreadRow({
 	thread,
 	isNew,
 	machine,
+	models,
 	onOpen,
 	onFile,
 	url,
@@ -38,6 +41,8 @@ export function ThreadRow({
 	readonly isNew: boolean;
 	/** The machine it runs on, when that isn't the project's own. */
 	readonly machine: string | undefined;
+	/** The models this session's agents may use, to name the one the thread runs on. */
+	readonly models: readonly ProviderRows[] | undefined;
 	readonly onOpen: (conversation: ConversationKey) => void;
 	/** Opens a file it made; left out where the session shows without an area. */
 	readonly onFile: ((file: ProjectFile) => void) | undefined;
@@ -51,6 +56,8 @@ export function ThreadRow({
 	const pictures = files.filter(({ path }) => isPicture(path)).slice(0, PICTURES);
 	const others = files.filter(({ path }) => !isPicture(path)).slice(0, OTHERS);
 	const chips = thread.pulls.length + others.length > 0 || machine !== undefined;
+	// The model it runs on, by its name; its provider/model and thinking level on hover.
+	const model = thread.model === null ? undefined : shownChoice(models, thread.model);
 	return (
 		<div className={styles.threadRow}>
 			<button
@@ -67,6 +74,15 @@ export function ThreadRow({
 					)}
 				</span>
 				<span className={styles.threadName}>{thread.name}</span>
+				{model === undefined || thread.model === null ? null : (
+					<span
+						className={styles.threadModel}
+						data-projects-thread-model={`${thread.model.provider}/${thread.model.model}`}
+						title={`${thread.model.provider}/${thread.model.model} · thinking ${model.thinking}`}
+					>
+						{model.name}
+					</span>
+				)}
 				{isNew ? (
 					<span aria-label={t("newActivity")} className={styles.newDot} data-projects-new-activity="" role="img" />
 				) : (

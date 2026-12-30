@@ -43,7 +43,8 @@ need:
 | Idle | Done or stopped, with nothing for you |
 | Resolved | Put away with **Resolve**; **Reopen** brings it back |
 
-A blue dot means something new since you last opened the thread. Under a thread is what it made: pull requests with
+The end of a thread's name shows the model it runs on (its name; point at it for its provider, model id and thinking
+level). A blue dot means something new since you last opened the thread. Under a thread is what it made: pull requests with
 their state and checks, files, and small pictures. Press a thread to read it and reply in it.
 
 The conversation names the threads where work goes to them, and where a report leads to a reply. A curve before a line
