@@ -48,6 +48,16 @@ export const GOAL_MAX = 4_000;
 export const ThreadModel = union([ModelChoice, nul()]);
 export type ThreadModel = Static<typeof ThreadModel>;
 
+/** How many models a project offers its orchestrator to choose threads' models from. */
+export const THREAD_MODELS_MAX = 8;
+
+/**
+ * The models threads may run on, chosen in the project's settings: the orchestrator gives each thread the one that fits
+ * its work. Empty: threads start on the orchestrator's model, as Pi gives a subagent spawned without one.
+ */
+export const ThreadModels = arr(ModelChoice, { max: THREAD_MODELS_MAX });
+export type ThreadModels = Static<typeof ThreadModels>;
+
 /** Each thread's note by its conversation, and when it was written. */
 export const Notes = map(obj({ line: str({ max: NOTE_MAX }), at: int<EpochMs>({ min: 0 }) }));
 
@@ -299,7 +309,7 @@ const ProjectKindV1 = projectsPlugin.thing("project", {
  * Version 2: the person chooses the model threads run on (`threadModel`), set with `setThreadModel`. Nothing stored
  * before changes: `threadModel` reads `null` until set, and every other value keeps its shape.
  */
-export const ProjectKind = ProjectKindV1.evolve((e) =>
+const ProjectKindV2 = ProjectKindV1.evolve((e) =>
 	e
 		.addState("threadModel", ThreadModel)
 		.addMethod("setThreadModel", obj({ model: ThreadModel }), nul())
@@ -334,6 +344,52 @@ export const ProjectKind = ProjectKindV1.evolve((e) =>
 				"setView",
 				"removeView",
 				"setThreadModel",
+			],
+		}),
+);
+
+/**
+ * Version 3: `threadModel` (one model, or none) becomes `threadModels` (the models the person offers the orchestrator to
+ * choose threads' models from); `setThreadModel` becomes `setThreadModels`. What was stored as one model reads as that
+ * one model in the list (`thread-model`, version 2).
+ */
+export const ProjectKind = ProjectKindV2.evolve((e) =>
+	e
+		.removeState("threadModel")
+		.addState("threadModels", ThreadModels)
+		.removeMethod("setThreadModel")
+		.addMethod("setThreadModels", obj({ models: ThreadModels }), nul())
+		.changeTick("read", {
+			gives: [
+				"goal",
+				"notes",
+				"plans",
+				"files",
+				"pins",
+				"outputs",
+				"pulls",
+				"refreshPulls",
+				"memory",
+				"reacts",
+				"places",
+				"views",
+				"threadModels",
+			],
+		})
+		.changeTick("edit", {
+			gives: [
+				"read",
+				"setGoal",
+				"addFiles",
+				"removeFile",
+				"setPin",
+				"setMemory",
+				"setReacts",
+				"setPlace",
+				"addView",
+				"setView",
+				"removeView",
+				"setThreadModels",
 			],
 		}),
 );

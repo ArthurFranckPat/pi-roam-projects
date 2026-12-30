@@ -71,7 +71,7 @@ it("keeps a view's name and artifact apart", async () => {
 	});
 });
 
-it("lets an Editor choose the model threads run on, and a Viewer only read it", async () => {
+it("lets an Editor choose the models threads run on, and a Viewer only read them", async () => {
 	const ann = await k.person("Ann");
 	const vic = await k.person("Vic");
 	const project = await k.thingIn(k.pi);
@@ -82,13 +82,18 @@ it("lets an Editor choose the model threads run on, and a Viewer only read it", 
 		model: "claude-sonnet-4-5" as ModelId,
 		thinking: "medium" as const,
 	};
+	const other = { provider: "openai" as ProviderId, model: "gpt-5" as ModelId, thinking: "high" as const };
 	await k.holding(ann, k.pi, project, async (ref, ctx) => {
-		await ref.setThreadModel!({ model }, ctx);
-		await until(ref.threadModel!, (chosen) => chosen?.model === model.model, within("the chosen model", ctx));
+		await ref.setThreadModels!({ models: [model, other] }, ctx);
+		await until(
+			ref.threadModels!,
+			(chosen) => chosen.length === 2 && chosen[0]?.model === model.model,
+			within("the chosen models", ctx),
+		);
 	});
 	await k.holding(vic, k.pi, project, async (ref, ctx) => {
-		await until(ref.threadModel!, (chosen) => chosen?.provider === "anthropic", within("the model", ctx));
-		assert.equal(ref.setThreadModel, undefined);
+		await until(ref.threadModels!, (chosen) => chosen[0]?.provider === "anthropic", within("the models", ctx));
+		assert.equal(ref.setThreadModels, undefined);
 	});
 });
 

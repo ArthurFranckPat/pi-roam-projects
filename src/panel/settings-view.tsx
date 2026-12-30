@@ -1,20 +1,31 @@
-// The project's settings: the model its orchestrator answers with, the model its threads start on, and whether threads
-// follow up on their pull requests.
+// The project's settings: the model its orchestrator answers with, the models its threads may run on, and whether
+// threads follow up on their pull requests.
 
-import { Text } from "@earendil-works/elanor-react";
+import { IconButton, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type SessionId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
-import { ErrorLine, RowHeading, RowList, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
+import {
+	CloseIcon,
+	ErrorLine,
+	RowHeading,
+	RowList,
+	useAction,
+	useHeld,
+	useMessages,
+	ValueRow,
+} from "@earendil-works/pi-roam/v1/web";
+import { ModelPicker, shownChoice, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useMainConversation, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
+import { THREAD_MODELS_MAX } from "../../contract.ts";
 import { messages } from "../../messages.ts";
+import { withModel, withoutModel } from "../agents/models.ts";
 import { useProject } from "../shared/project-hold.ts";
 import styles from "../shared/projects.module.css";
 import { NotProject } from "./not-project.tsx";
 import { Tick } from "./tick.tsx";
 
-const READ = ["reacts", "threadModel"] as const;
+const READ = ["reacts", "threadModels"] as const;
 const NO_READ = [] as const;
 const CHOICE_READ = ["model"] as const;
 
@@ -51,12 +62,12 @@ export function SettingsView({ session }: { readonly session: SessionId }) {
 	if (project.kind === "failed") return <ErrorLine text={project.error} />;
 	if (held === undefined) return null;
 	const edit = held.can.edit;
-	const { reacts, threadModel } = held.data;
-	const pickThreads =
+	const { reacts, threadModels } = held.data;
+	const setPool =
 		edit === undefined
 			? undefined
-			: (model: ModelChoice | null) => {
-					void action.overlap((ctx) => edit.setThreadModel({ model }, ctx));
+			: (models: readonly ModelChoice[]) => {
+					void action.overlap((ctx) => edit.setThreadModels({ models: [...models] }, ctx));
 				};
 	return (
 		<div className={styles.context} data-projects-settings="">
@@ -74,15 +85,43 @@ export function SettingsView({ session }: { readonly session: SessionId }) {
 				</RowList>
 				<RowHeading>{t("modelsThreads")}</RowHeading>
 				<Text className={styles.hint}>{t("modelsThreadsHint")}</Text>
-				<RowList>
-					<ModelPicker
-						models={models}
-						onChange={pickThreads}
-						onNone={pickThreads === undefined ? undefined : () => pickThreads(null)}
-						value={threadModel}
-						variant="rows"
-					/>
-				</RowList>
+				{threadModels.length === 0 ? null : (
+					<RowList>
+						{threadModels.map((choice) => {
+							const shown = shownChoice(models, choice);
+							return (
+								<ValueRow
+									data={{ "data-projects-thread-model": `${choice.provider}/${choice.model}` }}
+									description={`${choice.provider}/${choice.model}`}
+									key={`${choice.provider}/${choice.model}`}
+									label={t("modelsEntry", shown.name, shown.thinking)}
+									control={
+										setPool === undefined ? undefined : (
+											<IconButton
+												aria-label={t("modelsRemove", shown.name)}
+												density="compact"
+												hierarchy="tertiary"
+												onClick={() => setPool(withoutModel(threadModels, choice))}
+											>
+												<CloseIcon />
+											</IconButton>
+										)
+									}
+								/>
+							);
+						})}
+					</RowList>
+				)}
+				{setPool === undefined || threadModels.length >= THREAD_MODELS_MAX ? null : (
+					<RowList>
+						<ModelPicker
+							models={models}
+							onChange={(choice) => setPool(withModel(threadModels, choice))}
+							value={null}
+							variant="rows"
+						/>
+					</RowList>
+				)}
 				{offered.kind === "failed" || offered.kind === "unavailable" ? (
 					<ErrorLine text={offered.kind === "failed" ? offered.error : offered.why} />
 				) : null}

@@ -65,9 +65,15 @@ The gear's **Settings** chooses two models among those the session's model provi
 
 - **Orchestrator model**: the session's main conversation's model, written through the sessions plugin as the
   composer's own model picker does (it also becomes the session's default).
-- **Threads model**: stored in the project (`threadModel`). Every `spawn` the orchestrator makes is given it, whatever
-  the call passed (a `beforeTool` hook replaces the arguments); with none chosen, threads start on the orchestrator's
-  model, as Pi gives a subagent spawned without one. The orchestrator's prompt names the chosen model.
+- **Threads models**: up to eight models, stored in the project (`threadModels`). The orchestrator's prompt lists them
+  and tells it to give each thread the one that fits its work as `model` to `spawn`, and to `update` when it moves a
+  thread to another model. A `beforeTool` hook checks the call against the list: a model named by `provider` and
+  `model` is taken with the list's thinking level; a `spawn` without one of them (or naming another model), or an
+  `update` that changes a thread to one, is refused with the list to choose from. With no model chosen, threads start
+  on the orchestrator's model, as Pi gives a subagent spawned without one.
+
+The stored thread model (`thread-model`, version 2) keeps what version 1 held as one model: it reads as the list of
+that one model (or empty).
 
 ## Pull requests
 

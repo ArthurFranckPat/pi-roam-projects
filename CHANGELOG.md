@@ -7,9 +7,10 @@ write to.
 
 ### Added
 
-- The project's Settings choose the model its orchestrator answers with and the model its threads start on. A model
-  chosen for threads is given to every `spawn` the orchestrator makes, whatever it passes; none: threads start on the
-  orchestrator's model, as before. The orchestrator is told the model threads run on.
+- The project's Settings choose the model its orchestrator answers with, and the models its threads may run on (up to
+  eight). The orchestrator is told them and gives each thread the model that fits its work as `model` to `spawn`; a
+  `spawn` without one of them, or with another model (or an `update` changing a thread to one), is refused with the list
+  to choose from. No model chosen: threads start on the orchestrator's model, as before.
 
 ## [0.8.0]
 

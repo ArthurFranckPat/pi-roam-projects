@@ -152,7 +152,7 @@ it("works with a session's first project where it has two, and with none from ab
 	assert.deepEqual(h.errors, []);
 });
 
-it("tells the orchestrator the model the person chose for threads", async () => {
+it("tells the orchestrator the models the person chose for threads", async () => {
 	const principal = await owner(t, context);
 	const asOwner = <V>(work: Parameters<typeof t.host.root<V>>[0]) => t.host.root(work, context, { principal });
 	const thing = await asOwner(async (ctx) => {
@@ -164,20 +164,23 @@ it("tells the orchestrator the model the person chose for threads", async () => 
 		model: "claude-sonnet-4-5" as ModelId,
 		thinking: "high" as const,
 	};
+	const other = { provider: "openai" as ProviderId, model: "gpt-5-mini" as ModelId, thinking: "low" as const };
 	await asOwner(async (ctx) => {
 		const list = await ctx.get(ThingsList, { workspace: h.workspace, kind: ProjectKind.name, from: "" });
 		const row = (await until(list.list, ({ rows }) => rows.length > 0, within("the row", ctx))).rows[0]!;
 		const project = await ctx.get(ProjectKind.contract, { workspace: h.workspace, thing: idOf(ProjectKind, row)! });
-		await project.setThreadModel!({ model }, ctx);
+		await project.setThreadModels!({ models: [model, other] }, ctx);
 	});
 	await h.held(
 		thing,
 		({ ref }) =>
-			(ref as { threadModel?: { value: { model?: string } | null } }).threadModel?.value?.model === model.model,
+			(ref as { threadModels?: { value: readonly { model?: string }[] } }).threadModels?.value[0]?.model ===
+			model.model,
 		context,
 	);
 	h.respond([fauxAssistantMessage([fauxText("Hello.")])]);
 	await h.ask("Hi", context);
-	assert.match(h.sections().get("project") ?? "", /anthropic\/claude-sonnet-4-5, thinking high/);
+	const section = h.sections().get("project") ?? "";
+	assert.match(section, /anthropic\/claude-sonnet-4-5 \(thinking high\), openai\/gpt-5-mini \(thinking low\)/);
 	assert.deepEqual(h.errors, []);
 });

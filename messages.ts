@@ -109,8 +109,11 @@ export const messages = projectsPlugin.messages({
 		reactsHint: "Threads act on failed checks, conflicts and reviews of the ones they open.",
 		modelsOrchestrator: "Orchestrator model",
 		modelsOrchestratorHint: "The model this session's main agent answers with.",
-		modelsThreads: "Threads model",
-		modelsThreadsHint: "The model each thread starts on. No model: a thread starts on the orchestrator's model.",
+		modelsThreads: "Threads models",
+		modelsThreadsHint:
+			"Models the coordinator may give threads. It picks the one that fits each piece of work. None: threads start on the orchestrator's model.",
+		modelsEntry: (name: string, thinking: string) => `${name} · thinking ${thinking}`,
+		modelsRemove: (name: string) => `Remove ${name}`,
 		pinned: "Pinned",
 		searchFiles: "Search files",
 		addToProject: "Add to the project",

@@ -52,6 +52,7 @@ import {
 	Steps,
 } from "./contract.ts";
 import { projectsPlugin } from "./plugin.ts";
+import { chooseModelText, fromPool } from "./src/agents/models.ts";
 import {
 	followsMain,
 	locationWords,
@@ -193,12 +194,20 @@ export default defineFacet((host) => {
 		});
 		// The project held last: the hook below is made once, as `neverWait`.
 		let held: ProjectId | undefined;
-		/** A thread starts on the model the person chose for threads, whatever the orchestrator gave `spawn`. */
+		/**
+		 * Threads run on the models the person chose for them: the orchestrator picks one of them for each `spawn` (and
+		 * to change a thread's model with `update`), and a call naming another, or none, is refused.
+		 */
 		const threadsChosenModel = hook(ToolTask, {
 			beforeTool: async (call, api) => {
-				if (call.name !== NAMES.spawn || orchestrates(api.conversationId) !== true) return undefined;
-				const model = threadModelNow();
-				return model === null ? undefined : { arguments: { ...call.arguments, model } };
+				if (orchestrates(api.conversationId) !== true) return undefined;
+				const pool = threadModelsNow();
+				if (pool.length === 0) return undefined;
+				const spawning = call.name === NAMES.spawn;
+				if (!spawning && !(call.name === UPDATE && "model" in call.arguments)) return undefined;
+				const model = fromPool(call.arguments.model, pool);
+				if (model === undefined) return { block: chooseModelText(pool) };
+				return { arguments: { ...call.arguments, model } };
 			},
 		});
 		/** A pull request a thread opens with the GitHub CLI is its output, whether or not it says so. */
@@ -221,8 +230,8 @@ export default defineFacet((host) => {
 			},
 		});
 		let placesNow: () => readonly Place[] = () => [];
-		/** The model the person chose for threads; `null`: each thread starts on its orchestrator's. */
-		let threadModelNow: () => ModelChoice | null = () => null;
+		/** The models the person chose for threads; empty: each thread starts on its orchestrator's. */
+		let threadModelsNow: () => readonly ModelChoice[] = () => [];
 		let sessionNow: () => WorkspaceId | undefined = () => undefined;
 		let machinesNow: (context: Context) => Promise<readonly Static<typeof MachineRow>[]> = async () => [];
 		thingHarness(self, ProjectKind, (things, { agent, here }) => {
@@ -232,7 +241,7 @@ export default defineFacet((host) => {
 			if (project === undefined) return {};
 			const read = withTicks(project.ref, "read");
 			placesNow = () => read?.places.value ?? [];
-			threadModelNow = () => read?.threadModel.value ?? null;
+			threadModelsNow = () => read?.threadModels.value ?? [];
 			sessionNow = () => here.info.value.workspace;
 			machinesNow = (context) =>
 				chord(async (ctx) => {
@@ -277,7 +286,7 @@ export default defineFacet((host) => {
 									places: placesNow().map((place) => placeLine(place, threadsOn(place.machine))),
 									own: own === null ? undefined : locationWords(own),
 									vm: placesNow().some(({ machine, vms }) => vms && machine === own?.machine),
-									threadModel: threadModelNow(),
+									threadModels: threadModelsNow(),
 									pins: (read?.pins.value ?? []).map(pinWords),
 									files: unpinned(read?.files.value ?? [], read?.pins.value ?? []).map(({ path }) => path),
 								},
