@@ -7,8 +7,8 @@ write to.
 
 ### Added
 
-- A thread in the Project panel shows the name of the model it runs on at the end of its name; point at it for its
-  provider, model id and thinking level.
+- A thread in the Project panel shows the name of the model it runs on on its own line under its name (aligned with
+  it); point at it for its provider, model id and thinking level.
 - The project's Settings choose the model its orchestrator answers with, and the models its threads may run on (up to
   eight, by provider and model; the effort is not fixed there). The orchestrator is told the models and, for each
   thread, chooses both the model and the thinking level (the effort) that fit its work, passed as `model` to `spawn`; a

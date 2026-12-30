@@ -74,6 +74,18 @@ export function ThreadRow({
 					)}
 				</span>
 				<span className={styles.threadName}>{thread.name}</span>
+				<span className={styles.threadEnd}>
+					{isNew ? (
+						<span
+							aria-label={t("newActivity")}
+							className={styles.newDot}
+							data-projects-new-activity=""
+							role="img"
+						/>
+					) : (
+						<TimeAgo at={thread.at} className={styles.threadTime} />
+					)}
+				</span>
 				{model === undefined || thread.model === null ? null : (
 					<span
 						className={styles.threadModel}
@@ -82,11 +94,6 @@ export function ThreadRow({
 					>
 						{model.name}
 					</span>
-				)}
-				{isNew ? (
-					<span aria-label={t("newActivity")} className={styles.newDot} data-projects-new-activity="" role="img" />
-				) : (
-					<TimeAgo at={thread.at} className={styles.threadTime} />
 				)}
 				{line === undefined ? null : <span className={styles.threadLine}>{line}</span>}
 			</button>

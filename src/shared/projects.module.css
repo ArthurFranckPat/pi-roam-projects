@@ -235,7 +235,7 @@
 
 .thread {
 	display: grid;
-	grid-template-columns: var(--semantic-dimension-size-icon) minmax(0, 1fr) auto auto;
+	grid-template-columns: var(--semantic-dimension-size-icon) minmax(0, 1fr) auto;
 	column-gap: var(--semantic-dimension-space-gap-small);
 	inline-size: 100%;
 	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
@@ -262,11 +262,24 @@
 
 .threadMark {
 	display: grid;
+	grid-column: 1;
+	grid-row: 1;
 	place-items: center;
 }
 
 .threadName {
+	grid-column: 2;
+	grid-row: 1;
 	overflow-wrap: anywhere;
+}
+
+/* What ends the name's line: the time, or a dot while there is something new, on the title's first line. */
+.threadEnd {
+	display: flex;
+	grid-column: 3;
+	grid-row: 1;
+	align-items: flex-start;
+	justify-content: flex-end;
 }
 
 .threadTime,
@@ -278,10 +291,10 @@
 	font: var(--semantic-typography-ui-secondary);
 }
 
-/* The model a thread runs on: one line at the end of its name, short enough to leave the name room. */
+/* The model a thread runs on: its own line under the name, aligned with it, never squeezing it. */
 .threadModel {
-	align-self: center;
-	max-inline-size: 9.5rem;
+	grid-column: 2 / -1;
+	grid-row: 2;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -710,9 +723,9 @@
 }
 
 .newDot {
-	align-self: center;
 	inline-size: 0.5rem;
 	block-size: 0.5rem;
+	margin-block-start: 0.3rem;
 	border-radius: var(--semantic-dimension-radius-full);
 	background: var(--semantic-color-text-link);
 }
