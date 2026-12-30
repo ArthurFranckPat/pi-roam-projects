@@ -77,12 +77,8 @@ it("lets an Editor choose the models threads run on, and a Viewer only read them
 	const project = await k.thingIn(k.pi);
 	await k.role(k.pi, project, { kind: "person", person: ann.person }, "editor");
 	await k.role(k.pi, project, { kind: "person", person: vic.person }, "viewer");
-	const model = {
-		provider: "anthropic" as ProviderId,
-		model: "claude-sonnet-4-5" as ModelId,
-		thinking: "medium" as const,
-	};
-	const other = { provider: "openai" as ProviderId, model: "gpt-5" as ModelId, thinking: "high" as const };
+	const model = { provider: "anthropic" as ProviderId, model: "claude-sonnet-4-5" as ModelId };
+	const other = { provider: "openai" as ProviderId, model: "gpt-5" as ModelId };
 	await k.holding(ann, k.pi, project, async (ref, ctx) => {
 		await ref.setThreadModels!({ models: [model, other] }, ctx);
 		await until(

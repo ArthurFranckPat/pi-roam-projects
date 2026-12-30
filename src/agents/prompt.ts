@@ -1,7 +1,8 @@
 // What the agents of a project's session are told: the orchestrator how to run threads, a thread how to report. Plain
 // text, no state: the worker says who asks and what the goal is.
 
-import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+import { THINKING_LEVELS } from "@earendil-works/pi-roam/v1/harness";
+import type { PoolModel } from "../../contract.ts";
 import { poolWords } from "./models.ts";
 
 /** The installed names of the tools the texts name. */
@@ -41,7 +42,7 @@ export type ProjectContext = {
 	/** Whether this conversation's builds and tests go to a Boxery VM. */
 	readonly vm: boolean;
 	/** The models the person chose for threads; empty or left out: each thread starts on its orchestrator's. */
-	readonly threadModels?: readonly ModelChoice[];
+	readonly threadModels?: readonly PoolModel[];
 	readonly pins: readonly string[];
 	readonly files: readonly string[];
 };
@@ -76,7 +77,7 @@ export function projectPrompt(role: "orchestrator" | "thread", context: ProjectC
 	if (role === "orchestrator" && pool.length > 0)
 		lines.push(
 			"",
-			`The person chose the models threads may run on: ${poolWords(pool)}. Give every thread the model that fits its work as \`model\` to ${names.spawn} (\`{ provider, model, thinking }\`): a small lookup or a simple edit does not need the strongest model; careful reasoning or a delicate change does. A ${names.spawn} without one of these models, or with another, is refused.`,
+			`The person chose the models threads may run on: ${poolWords(pool)}. For each thread, choose both the model and the thinking level (the effort: ${THINKING_LEVELS.join(", ")}) that fit its work, and give them as \`model\` to ${names.spawn} (\`{ provider, model, thinking }\`): a small lookup or a simple edit needs neither the strongest model nor deep thinking; careful reasoning or a delicate change does. A ${names.spawn} naming another model, or without a thinking level, is refused.`,
 		);
 	if (pins.length > 0)
 		lines.push("", "Pinned in the project. Read what bears on your work before you start:", ...listed(pins));

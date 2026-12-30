@@ -111,8 +111,7 @@ export const messages = projectsPlugin.messages({
 		modelsOrchestratorHint: "The model this session's main agent answers with.",
 		modelsThreads: "Threads models",
 		modelsThreadsHint:
-			"Models the coordinator may give threads. It picks the one that fits each piece of work. None: threads start on the orchestrator's model.",
-		modelsEntry: (name: string, thinking: string) => `${name} · thinking ${thinking}`,
+			"Models the coordinator may give threads. For each thread it picks the model and the thinking level (the effort) that fit the work; the level picked when adding a model here is ignored. None: threads start on the orchestrator's model.",
 		modelsRemove: (name: string) => `Remove ${name}`,
 		pinned: "Pinned",
 		searchFiles: "Search files",

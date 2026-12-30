@@ -65,15 +65,17 @@ The gear's **Settings** chooses two models among those the session's model provi
 
 - **Orchestrator model**: the session's main conversation's model, written through the sessions plugin as the
   composer's own model picker does (it also becomes the session's default).
-- **Threads models**: up to eight models, stored in the project (`threadModels`). The orchestrator's prompt lists them
-  and tells it to give each thread the one that fits its work as `model` to `spawn`, and to `update` when it moves a
-  thread to another model. A `beforeTool` hook checks the call against the list: a model named by `provider` and
-  `model` is taken with the list's thinking level; a `spawn` without one of them (or naming another model), or an
-  `update` that changes a thread to one, is refused with the list to choose from. With no model chosen, threads start
-  on the orchestrator's model, as Pi gives a subagent spawned without one.
+- **Threads models**: up to eight models, stored in the project (`threadModels`) as `provider` and `model` — no
+  thinking level. The orchestrator's prompt lists them and tells it to give each thread, as `model` to `spawn` (and to
+  `update` when it moves a thread to another model), both the model and the thinking level (the effort, `off` to
+  `max`) that fit its work. A `beforeTool` hook checks the call: the model must be one of the list and the thinking
+  level a thinking level; the call is given the model and that level. A `spawn` naming another model or no thinking
+  level, or an `update` changing a thread to another model, is refused with the list and the levels to choose from.
+  With no model chosen, threads start on the orchestrator's model, as Pi gives a subagent spawned without one.
 
-The stored thread model (`thread-model`, version 2) keeps what version 1 held as one model: it reads as the list of
-that one model (or empty).
+The stored models (`thread-model`, version 3) keep what earlier versions held: one model choice or none (version 1),
+or a list of choices with their levels (version 2), read as the list of those models without the levels. The thinking
+level picked in the Settings' model picker when adding a model is ignored.
 
 ## Pull requests
 

@@ -28,7 +28,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { type MachineRow, Machines } from "@earendil-works/pi-roam/v1/environments";
 import { FilePath } from "@earendil-works/pi-roam/v1/files";
-import { conversationId, conversationKey, type ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+import { conversationId, conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { SubagentToolsKind } from "@earendil-works/pi-roam/v1/subagents";
 import { chord, hook, ToolTask } from "@earendil-works/pi-roam/v1/worker";
@@ -44,6 +44,7 @@ import {
 	NOTE_MAX,
 	type Pin,
 	type Place,
+	type PoolModel,
 	type ProjectFile,
 	type ProjectId,
 	ProjectKind,
@@ -195,8 +196,9 @@ export default defineFacet((host) => {
 		// The project held last: the hook below is made once, as `neverWait`.
 		let held: ProjectId | undefined;
 		/**
-		 * Threads run on the models the person chose for them: the orchestrator picks one of them for each `spawn` (and
-		 * to change a thread's model with `update`), and a call naming another, or none, is refused.
+		 * Threads run on the models the person chose for them, at the effort (thinking level) the orchestrator chooses: the
+		 * orchestrator picks a model of the pool for each `spawn` (and to change a thread's model with `update`), and a
+		 * call naming another model, or a thinking level that isn't one, is refused.
 		 */
 		const threadsChosenModel = hook(ToolTask, {
 			beforeTool: async (call, api) => {
@@ -231,7 +233,7 @@ export default defineFacet((host) => {
 		});
 		let placesNow: () => readonly Place[] = () => [];
 		/** The models the person chose for threads; empty: each thread starts on its orchestrator's. */
-		let threadModelsNow: () => readonly ModelChoice[] = () => [];
+		let threadModelsNow: () => readonly PoolModel[] = () => [];
 		let sessionNow: () => WorkspaceId | undefined = () => undefined;
 		let machinesNow: (context: Context) => Promise<readonly Static<typeof MachineRow>[]> = async () => [];
 		thingHarness(self, ProjectKind, (things, { agent, here }) => {

@@ -17,7 +17,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { ModelPicker, shownChoice, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useMainConversation, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
-import { THREAD_MODELS_MAX } from "../../contract.ts";
+import { type PoolModel, THREAD_MODELS_MAX } from "../../contract.ts";
 import { messages } from "../../messages.ts";
 import { withModel, withoutModel } from "../agents/models.ts";
 import { useProject } from "../shared/project-hold.ts";
@@ -66,7 +66,7 @@ export function SettingsView({ session }: { readonly session: SessionId }) {
 	const setPool =
 		edit === undefined
 			? undefined
-			: (models: readonly ModelChoice[]) => {
+			: (models: readonly PoolModel[]) => {
 					void action.overlap((ctx) => edit.setThreadModels({ models: [...models] }, ctx));
 				};
 	return (
@@ -88,13 +88,17 @@ export function SettingsView({ session }: { readonly session: SessionId }) {
 				{threadModels.length === 0 ? null : (
 					<RowList>
 						{threadModels.map((choice) => {
-							const shown = shownChoice(models, choice);
+							const shown = shownChoice(models, {
+								provider: choice.provider,
+								model: choice.model,
+								thinking: "medium",
+							});
 							return (
 								<ValueRow
 									data={{ "data-projects-thread-model": `${choice.provider}/${choice.model}` }}
 									description={`${choice.provider}/${choice.model}`}
 									key={`${choice.provider}/${choice.model}`}
-									label={t("modelsEntry", shown.name, shown.thinking)}
+									label={shown.name}
 									control={
 										setPool === undefined ? undefined : (
 											<IconButton

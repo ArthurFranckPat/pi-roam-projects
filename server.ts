@@ -23,14 +23,14 @@ import {
 	PULLS_KEPT,
 	Pulls,
 	SessionItems,
-	ThreadModels,
+	ThreadPools,
 	VIEWS_KEPT,
 	View,
 	Watch,
 } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { projectsPlugin } from "./plugin.ts";
-import { upgradedThreadModels } from "./src/agents/models.ts";
+import { poolFromStored } from "./src/agents/models.ts";
 import { newsOf, told } from "./src/pull-requests/news.ts";
 import { readPulls } from "./src/pull-requests/pulls.ts";
 import { serveWatch } from "./src/pull-requests/watch.ts";
@@ -68,13 +68,14 @@ const Memory = projectsPlugin.thingValue(ProjectKind, "memory", {
 const Reacts = projectsPlugin.thingValue(ProjectKind, "reacts", { version: 1, schema: bool(), empty: true });
 
 /**
- * The models threads may run on. Version 2: the one model stored before (or none) reads as the list of it (or empty).
+ * The models threads may run on, without a thinking level. Version 3: what version 1 kept as one model choice (or none)
+ * and version 2 as a list of choices reads as the list of those models, without their levels.
  */
 const StoredThreadModels = projectsPlugin.thingValue(ProjectKind, "thread-model", {
-	version: 2,
-	schema: ThreadModels,
-	empty: [] as ThreadModels,
-	migrate: upgradedThreadModels,
+	version: 3,
+	schema: ThreadPools,
+	empty: [] as ThreadPools,
+	migrate: poolFromStored,
 });
 
 const Places = projectsPlugin.thingValue(ProjectKind, "places", { version: 1, schema: arr(Place), empty: [] });

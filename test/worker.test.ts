@@ -159,12 +159,8 @@ it("tells the orchestrator the models the person chose for threads", async () =>
 		const here = await ctx.get(Workspace, { workspace: h.workspace });
 		return (await here.makeThing!({ kind: ProjectKind.name, name: "Films", input: {} }, ctx)).thing;
 	});
-	const model = {
-		provider: "anthropic" as ProviderId,
-		model: "claude-sonnet-4-5" as ModelId,
-		thinking: "high" as const,
-	};
-	const other = { provider: "openai" as ProviderId, model: "gpt-5-mini" as ModelId, thinking: "low" as const };
+	const model = { provider: "anthropic" as ProviderId, model: "claude-sonnet-4-5" as ModelId };
+	const other = { provider: "openai" as ProviderId, model: "gpt-5-mini" as ModelId };
 	await asOwner(async (ctx) => {
 		const list = await ctx.get(ThingsList, { workspace: h.workspace, kind: ProjectKind.name, from: "" });
 		const row = (await until(list.list, ({ rows }) => rows.length > 0, within("the row", ctx))).rows[0]!;
@@ -181,6 +177,6 @@ it("tells the orchestrator the models the person chose for threads", async () =>
 	h.respond([fauxAssistantMessage([fauxText("Hello.")])]);
 	await h.ask("Hi", context);
 	const section = h.sections().get("project") ?? "";
-	assert.match(section, /anthropic\/claude-sonnet-4-5 \(thinking high\), openai\/gpt-5-mini \(thinking low\)/);
+	assert.match(section, /anthropic\/claude-sonnet-4-5, openai\/gpt-5-mini\./);
 	assert.deepEqual(h.errors, []);
 });

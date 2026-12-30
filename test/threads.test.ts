@@ -1,20 +1,12 @@
 // The threads list: which group a thread is in, the line it shows, search.
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import type { EpochMs } from "@earendil-works/pi-roam/v1";
-import { checkValue } from "@earendil-works/pi-roam/v1";
+import { checkValue, type EpochMs } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { SubagentRow } from "@earendil-works/pi-roam/v1/sessions";
-import { type Place, ThreadModels } from "../contract.ts";
-import {
-	chooseModelText,
-	fromPool,
-	poolWords,
-	upgradedThreadModels,
-	withModel,
-	withoutModel,
-} from "../src/agents/models.ts";
+import { type Place, ThreadPools } from "../contract.ts";
+import { chooseModelText, fromPool, poolFromStored, poolWords, withModel, withoutModel } from "../src/agents/models.ts";
 import { followsMain, machineNamed, notHere, notOwn, placeLine, threadNow } from "../src/agents/places.ts";
 import { projectPrompt, waitsForThread } from "../src/agents/prompt.ts";
 import { pullNow } from "../src/pull-requests/pulls.ts";
@@ -109,15 +101,20 @@ it("tells the orchestrator the models the person chose for threads, and tells no
 		own: undefined,
 		vm: false,
 		threadModels: [
-			{ provider: "anthropic" as ProviderId, model: "claude-sonnet-4-5" as ModelId, thinking: "high" as const },
-			{ provider: "openai" as ProviderId, model: "gpt-5-mini" as ModelId, thinking: "low" as const },
+			{ provider: "anthropic" as ProviderId, model: "claude-sonnet-4-5" as ModelId },
+			{ provider: "openai" as ProviderId, model: "gpt-5-mini" as ModelId },
 		],
 		pins: [],
 		files: [],
 	};
+	const prompt = projectPrompt("orchestrator", context, tools);
 	assert.match(
-		projectPrompt("orchestrator", context, tools),
-		/The person chose the models threads may run on: anthropic\/claude-sonnet-4-5 \(thinking high\), openai\/gpt-5-mini \(thinking low\)/,
+		prompt,
+		/The person chose the models threads may run on: anthropic\/claude-sonnet-4-5, openai\/gpt-5-mini\./,
+	);
+	assert.match(
+		prompt,
+		/choose both the model and the thinking level \(the effort: off, minimal, low, medium, high, xhigh, max\)/,
 	);
 	assert.doesNotMatch(projectPrompt("thread", context, tools), /claude-sonnet-4-5/);
 	assert.doesNotMatch(
@@ -294,39 +291,51 @@ it("knows which conversation a thread's name means, and which threads follow the
 });
 
 const pool = [
-	{ provider: "anthropic" as ProviderId, model: "claude-sonnet-4-5" as ModelId, thinking: "high" as const },
-	{ provider: "openai" as ProviderId, model: "gpt-5-mini" as ModelId, thinking: "low" as const },
+	{ provider: "anthropic" as ProviderId, model: "claude-sonnet-4-5" as ModelId },
+	{ provider: "openai" as ProviderId, model: "gpt-5-mini" as ModelId },
 ];
 
-it("finds the pool's model a call names by provider and model, with the pool's thinking level", () => {
-	assert.deepEqual(fromPool({ provider: "openai", model: "gpt-5-mini", thinking: "max" }, pool), pool[1]);
-	assert.deepEqual(fromPool({ provider: "openai", model: "gpt-5-mini" }, pool), pool[1]);
-	assert.equal(fromPool({ provider: "openai", model: "gpt-5" }, pool), undefined);
+it("takes a call's model from the pool, with the thinking level the orchestrator chose", () => {
+	assert.deepEqual(fromPool({ provider: "openai", model: "gpt-5-mini", thinking: "xhigh" }, pool), {
+		provider: "openai",
+		model: "gpt-5-mini",
+		thinking: "xhigh",
+	});
+	assert.deepEqual(fromPool({ provider: "anthropic", model: "claude-sonnet-4-5", thinking: "off" }, pool), {
+		provider: "anthropic",
+		model: "claude-sonnet-4-5",
+		thinking: "off",
+	});
+	// No thinking level, or one that isn't one: the orchestrator must choose the effort.
+	assert.equal(fromPool({ provider: "openai", model: "gpt-5-mini" }, pool), undefined);
+	assert.equal(fromPool({ provider: "openai", model: "gpt-5-mini", thinking: "turbo" }, pool), undefined);
+	assert.equal(fromPool({ provider: "openai", model: "gpt-5", thinking: "high" }, pool), undefined);
 	assert.equal(fromPool(null, pool), undefined);
 	assert.equal(fromPool(undefined, pool), undefined);
 	assert.equal(fromPool("openai/gpt-5-mini", pool), undefined);
 });
 
-it("says which models to choose from when a call names none of them", () => {
-	assert.equal(poolWords(pool), "anthropic/claude-sonnet-4-5 (thinking high), openai/gpt-5-mini (thinking low)");
-	assert.match(
-		chooseModelText(pool),
-		/anthropic\/claude-sonnet-4-5 \(thinking high\).*openai\/gpt-5-mini \(thinking low\)/,
-	);
+it("says which models to choose from, and that the effort is the orchestrator's to choose", () => {
+	assert.equal(poolWords(pool), "anthropic/claude-sonnet-4-5, openai/gpt-5-mini");
+	const text = chooseModelText(pool);
+	assert.match(text, /anthropic\/claude-sonnet-4-5, openai\/gpt-5-mini/);
+	assert.match(text, /thinking level \(the effort: off, minimal, low, medium, high, xhigh, max\)/);
 });
 
-it("adds a model to the pool (the same model replaced), and removes one", () => {
-	const replaced = { ...pool[1]!, thinking: "medium" as const };
-	assert.deepEqual(withModel(pool, replaced), [pool[0], replaced]);
-	const added = { provider: "google" as ProviderId, model: "gemini-2.5-pro" as ModelId, thinking: "medium" as const };
+it("adds a model to the pool once, and removes one", () => {
+	const added = { provider: "google" as ProviderId, model: "gemini-2.5-pro" as ModelId };
+	assert.deepEqual(withModel(pool, { provider: "openai", model: "gpt-5-mini" }), pool);
 	assert.deepEqual(withModel(pool, added), [...pool, added]);
 	assert.deepEqual(withoutModel(pool, pool[0]!), [pool[1]]);
 });
 
-it("reads a model stored as one choice (or none) as the list of it (or none)", () => {
-	assert.deepEqual(upgradedThreadModels(null), []);
-	assert.deepEqual(upgradedThreadModels(undefined), []);
-	assert.deepEqual(upgradedThreadModels(pool[0]), [pool[0]]);
-	assert.equal(checkValue(ThreadModels, upgradedThreadModels(null)), undefined);
-	assert.equal(checkValue(ThreadModels, upgradedThreadModels(pool[0])), undefined);
+it("reads a stored model choice (one or a list) as the pool, without its thinking level", () => {
+	const choice = { ...pool[0]!, thinking: "high" as const };
+	assert.deepEqual(poolFromStored(null, 1), []);
+	assert.deepEqual(poolFromStored(undefined, 1), []);
+	assert.deepEqual(poolFromStored(choice, 1), [pool[0]]);
+	assert.deepEqual(poolFromStored([choice, { ...pool[1]!, thinking: "low" as const }], 2), pool);
+	assert.deepEqual(poolFromStored([choice, { ...choice, thinking: "low" as const }], 2), [pool[0]]);
+	assert.deepEqual(poolFromStored("nonsense", 2), []);
+	assert.equal(checkValue(ThreadPools, poolFromStored(choice, 1)), undefined);
 });
